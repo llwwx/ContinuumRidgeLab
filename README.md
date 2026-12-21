@@ -32,7 +32,7 @@ Or run without installing: `python continuumridgelab.py examples/clean.json`.
 
 ## Input contract
 
-wavelengths strictly increasing in one consistent unit, reflectance positive values, max_depth threshold 0..1. See [clean](examples/clean.json) and [flagged](examples/flagged.json).
+wavelengths strictly increasing in one consistent unit with a finite span, reflectance positive values, max_depth threshold 0..1. See [clean](examples/clean.json) and [flagged](examples/flagged.json).
 The analysis API returns a JSON-serializable report with `schema_version`, `ok`, `summary`, and `details`.
 
 ```python

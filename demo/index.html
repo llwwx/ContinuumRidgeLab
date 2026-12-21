@@ -3,13 +3,13 @@
 const finite=x=>typeof x==="number"&&Number.isFinite(x);
 function analyze(d){
  const x=d.wavelengths,y=d.reflectance,cap=d.max_depth;
- if(!Array.isArray(x)||!Array.isArray(y)||x.length!==y.length||x.length<2||x.length>20000||!x.every(finite)||!y.every(v=>finite(v)&&v>0)||x.some((v,i)=>i>0&&v<=x[i-1])||!finite(cap)||cap<0||cap>1)throw Error("Invalid spectrum");
- const hull=[];for(let i=0;i<x.length;i++){while(hull.length>1){const a=hull.at(-2),b=hull.at(-1);if((y[b]-y[a])*(x[i]-x[b])>(y[i]-y[b])*(x[b]-x[a]))break;hull.pop()}hull.push(i)}
- const c=Array(x.length).fill(0);for(let i=1;i<hull.length;i++){const a=hull[i-1],b=hull[i];for(let j=a;j<=b;j++)c[j]=y[a]+(y[b]-y[a])*(x[j]-x[a])/(x[b]-x[a])}
- const ratio=y.map((v,i)=>Math.min(1,v/c[i])),depth=ratio.map(v=>1-v);let peak=0,area=0;for(let i=0;i<x.length;i++){if(depth[i]>depth[peak])peak=i;if(i)area+=(depth[i-1]+depth[i])*(x[i]-x[i-1])/2;}
+ if(!Array.isArray(x)||!Array.isArray(y)||x.length!==y.length||x.length<2||x.length>20000||!x.every(finite)||!y.every(v=>finite(v)&&v>0)||x.some((v,i)=>i>0&&v<=x[i-1])||!finite(x.at(-1)-x[0])||!finite(cap)||cap<0||cap>1)throw Error("Invalid spectrum");
+ const hull=[];for(let i=0;i<x.length;i++){while(hull.length>1){const a=hull.at(-2),b=hull.at(-1);const l=y[b]-y[a],r=y[i]-y[b],yl=Math.max(Math.abs(l),Math.abs(r)),xl=x[b]-x[a],xr=x[i]-x[b],xs=Math.max(xl,xr);if(yl&&(l/yl)*(xr/xs)>(r/yl)*(xl/xs))break;hull.pop()}hull.push(i)}
+ const c=Array(x.length).fill(0);for(let i=1;i<hull.length;i++){const a=hull[i-1],b=hull[i];for(let j=a;j<=b;j++)c[j]=y[a]<=y[b]?y[a]+(y[b]-y[a])*((x[j]-x[a])/(x[b]-x[a])):y[b]+(y[a]-y[b])*((x[b]-x[j])/(x[b]-x[a]));c[a]=y[a];c[b]=y[b];}
+ const ratio=y.map((v,i)=>Math.min(1,v/c[i])),depth=ratio.map(v=>1-v);let peak=0,area=0;for(let i=0;i<x.length;i++){if(depth[i]>depth[peak])peak=i;if(i)area+=(depth[i-1]+depth[i])*.5*(x[i]-x[i-1]);}
  return {schema_version:1,ok:depth[peak]<=cap,summary:{samples:x.length,hull_vertices:hull.length,peak_depth:depth[peak],peak_wavelength:x[peak],absorption_area:area},details:{continuum:c,ratio,depth,hull_indices:hull}};
 }
-function plot(r){const d=JSON.parse(document.querySelector("#input").value),x=d.wavelengths,ys=[d.reflectance,r.details.continuum],high=Math.max(...ys.flat()),lo=Math.min(...ys.flat(),0),coord=(v,i)=>[30+440*(x[i]-x[0])/(x.at(-1)-x[0]),220-180*(v-lo)/(high-lo)].join(",");return '<svg viewBox="0 0 500 255" width="100%" role="img" aria-label="Reflectance and upper continuum"><path d="M30 30 V220 H470" stroke="#6b879f" fill="none"/>'+ys.map((y,i)=>'<polyline points="'+y.map(coord).join(" ")+'" stroke="'+(i?"#f2bb80":"#70d7c6")+'" stroke-width="3" fill="none"/>').join("")+'<text x="30" y="245" fill="#70d7c6">Reflectance</text><text x="250" y="245" fill="#f2bb80">Upper continuum</text></svg>';}
+function plot(r){const d=JSON.parse(document.querySelector("#input").value),x=d.wavelengths,ys=[d.reflectance,r.details.continuum],high=Math.max(...ys.flat()),lo=Math.min(...ys.flat(),0),coord=(v,i)=>[30+440*((x[i]-x[0])/(x.at(-1)-x[0])),220-180*((v-lo)/(high-lo))].join(",");return '<svg viewBox="0 0 500 255" width="100%" role="img" aria-label="Reflectance and upper continuum"><path d="M30 30 V220 H470" stroke="#6b879f" fill="none"/>'+ys.map((y,i)=>'<polyline points="'+y.map(coord).join(" ")+'" stroke="'+(i?"#f2bb80":"#70d7c6")+'" stroke-width="3" fill="none"/>').join("")+'<text x="30" y="245" fill="#70d7c6">Reflectance</text><text x="250" y="245" fill="#f2bb80">Upper continuum</text></svg>';}
 
 window.analyze=analyze;
 const field=document.getElementById("input"),status=document.getElementById("status"),metrics=document.getElementById("metrics"),chart=document.getElementById("chart"),output=document.getElementById("output");

@@ -35,6 +35,21 @@ with sync_playwright() as p:
             page.evaluate("(x)=>window.analyze(x)", data),
             json.loads((root / "examples" / (case + ".report.json")).read_text(encoding="utf8")),
         )
+    for data, expected in [
+        ({"wavelengths": [1, 2], "reflectance": [1e16, 1], "max_depth": 0}, [0, 1]),
+        (
+            {"wavelengths": [0, 1e200, 2e200], "reflectance": [1, 2e200, 3e200], "max_depth": 0},
+            [0, 1, 2],
+        ),
+    ]:
+        page.locator("#input").fill(json.dumps(data))
+        page.locator("#run").click()
+        assert page.locator("#status").inner_text() == "PASS"
+        result = json.loads(page.locator("#output").text_content())
+        assert result["details"]["hull_indices"] == expected
+        assert all(v == 0 for v in result["details"]["depth"])
+        assert "Infinity" not in page.locator("#chart").inner_html()
+        assert "NaN" not in page.locator("#chart").inner_html()
     page.set_viewport_size({"width": 400, "height": 860})
     assert page.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
     page.locator("#input").fill("{")

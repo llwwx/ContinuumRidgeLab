@@ -86,3 +86,28 @@ class AcceptanceTest(unittest.TestCase):
                     ]
                 )
                 self.assertAlmostEqual(r["details"]["continuum"][i], oracle)
+
+    def test_endpoints_preserved_when_dynamic_range_is_large(self):
+        r = analyze({"wavelengths": [1, 2], "reflectance": [1e16, 1], "max_depth": 0}, ROOT)
+        self.assertEqual(r["details"]["continuum"], [1e16, 1])
+        self.assertEqual(r["details"]["depth"], [0, 0])
+        self.assertTrue(r["ok"])
+
+    def test_cross_product_overflow_cannot_discard_peak(self):
+        r = analyze(
+            {
+                "wavelengths": [0, 1e200, 2e200],
+                "reflectance": [1, 2e200, 3e200],
+                "max_depth": 0,
+            },
+            ROOT,
+        )
+        self.assertEqual(r["details"]["hull_indices"], [0, 1, 2])
+        self.assertEqual(r["details"]["depth"], [0, 0, 0])
+
+    def test_spectrum_rejects_infinite_span(self):
+        with self.assertRaises(ValueError):
+            analyze(
+                {"wavelengths": [-1e308, 1e308], "reflectance": [1, 1], "max_depth": 0},
+                ROOT,
+            )

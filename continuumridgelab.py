@@ -59,6 +59,7 @@ def analyze(data, base_dir):
         len(x) != len(y)
         or len(x) < 2
         or any(b <= a for a, b in zip(x, x[1:], strict=False))
+        or not math.isfinite(x[-1] - x[0])
         or min(y) <= 0
         or not 0 <= cap <= 1
     ):
@@ -67,18 +68,30 @@ def analyze(data, base_dir):
     for i in range(len(x)):
         while len(hull) > 1:
             a, b = hull[-2:]
-            if (y[b] - y[a]) * (x[i] - x[b]) > (y[i] - y[b]) * (x[b] - x[a]):
+            left, right = y[b] - y[a], y[i] - y[b]
+            # Normalization preserves slope ordering without overflowing cross-products.
+            y_scale = max(abs(left), abs(right))
+            x_left, x_right = x[b] - x[a], x[i] - x[b]
+            x_scale = max(x_left, x_right)
+            if y_scale and (left / y_scale) * (x_right / x_scale) > (right / y_scale) * (
+                x_left / x_scale
+            ):
                 break
             hull.pop()
         hull.append(i)
     continuum = [0.0] * len(x)
     for a, b in zip(hull, hull[1:], strict=False):
         for j in range(a, b + 1):
-            continuum[j] = y[a] + (y[b] - y[a]) * (x[j] - x[a]) / (x[b] - x[a])
+            # Interpolate from the smaller ordinate to avoid catastrophic cancellation.
+            if y[a] <= y[b]:
+                continuum[j] = y[a] + (y[b] - y[a]) * ((x[j] - x[a]) / (x[b] - x[a]))
+            else:
+                continuum[j] = y[b] + (y[a] - y[b]) * ((x[b] - x[j]) / (x[b] - x[a]))
+        continuum[a], continuum[b] = y[a], y[b]
     ratio = [min(1.0, v / c) for v, c in zip(y, continuum, strict=False)]
     depth = [1 - v for v in ratio]
     peak = max(range(len(x)), key=lambda i: depth[i])
-    area = sum((depth[i] + depth[i + 1]) * (x[i + 1] - x[i]) / 2 for i in range(len(x) - 1))
+    area = sum((depth[i] + depth[i + 1]) * 0.5 * (x[i + 1] - x[i]) for i in range(len(x) - 1))
     return report(
         depth[peak] <= cap,
         {
