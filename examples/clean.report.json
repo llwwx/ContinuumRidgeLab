@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "samples": 3,
+    "hull_vertices": 2,
+    "peak_depth": 0.09999999999999998,
+    "peak_wavelength": 2.0,
+    "absorption_area": 0.14999999999999997
+  },
+  "details": {
+    "continuum": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ratio": [
+      1.0,
+      0.9,
+      1.0
+    ],
+    "depth": [
+      0.0,
+      0.09999999999999998,
+      0.0
+    ],
+    "hull_indices": [
+      0,
+      2
+    ]
+  }
+}

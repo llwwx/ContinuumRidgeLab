@@ -1,0 +1,13 @@
+{
+  "wavelengths": [
+    1,
+    2,
+    4
+  ],
+  "reflectance": [
+    1,
+    0.9,
+    1
+  ],
+  "max_depth": 0.2
+}
