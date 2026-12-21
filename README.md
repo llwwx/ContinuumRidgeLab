@@ -1,5 +1,7 @@
 # ContinuumRidgeLab
 
+[![CI](https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml)
+
 **Measure absorption relative to a piecewise-linear upper hull.**
 
 ![Actual fixture results](assets/demo.svg)
