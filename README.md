@@ -1,26 +1,132 @@
 <div align="center">
 
-<h1>ContinuumRidgeLab</h1>
+<img src="assets/banner.svg" alt="ContinuumRidgeLab · Measure absorption relative to a piecewise-linear upper hull." width="100%">
 
-<p><strong>Inspect upper-hull continuum removal on real wavelength grids</strong></p>
+**Measure absorption relative to a piecewise-linear upper hull.**
 
-<p>Absorption depth · exact sample endpoints · trapezoidal integration</p>
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
-<p>
-  <a href="https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml"><img src="https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-0BSD-475569?style=flat-square" alt="0BSD license"></a>
-  <img src="https://img.shields.io/badge/offline-local%20first-0D9488?style=flat-square" alt="Offline, local first">
-</p>
+**English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml)
 
-<p><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/llwwx/ContinuumRidgeLab/archive/refs/heads/main.zip">Download ZIP</a> · <a href="examples/">Example data</a> · <a href="tests/">Tests</a></p>
+[Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
-
-
-<img src="assets/browser.png" alt="Actual local browser view of reflectance and the upper continuum" width="900">
 </div>
 
-## Measure absorption against an explicit spectral continuum
+## Why ContinuumRidgeLab?
+
+- An uneven wavelength grid biases integration.
+- A deep absorption crosses the limit.
+- Different endpoints change the continuum.
+
+<img src="assets/concept.svg" alt="Compare clean and flagged examples · peak_depth" width="100%">
+
+## Quick start
+
+Open [demo/index.html](demo/index.html) locally in your browser. Select either fixture or edit the input.
+
+Run the script directly from the checkout with **Python 3.11+**. The runtime uses only the standard library.
+
+```bash
+python continuumridgelab.py examples/clean.json
+python -m pip install .
+continuumridgelab examples/clean.json --json
+```
+
+The next command intentionally exits with code 1. Inspect the report to see why the example needs review.
+
+```bash
+continuumridgelab examples/flagged.json
+```
+
+<img src="assets/demo.svg" alt="ContinuumRidgeLab terminal output for both fixtures, exit codes 0 and 1" width="100%">
+
+## How it works
+
+Measure absorption relative to a piecewise-linear upper hull.
+
+## Integration
+
+### A single change that triggers review
+
+Modify the passing example in memory. The original file stays intact.
+
+```python
+import json
+from pathlib import Path
+from continuumridgelab import analyze
+
+path = Path("examples/clean.json")
+payload = json.loads(path.read_text(encoding="utf-8"))
+assert analyze(payload, path.parent)["ok"]
+payload["reflectance"][1] = 0.5
+report = analyze(payload, path.parent)
+assert not report["ok"]
+print(report["summary"])
+```
+
+Expected summary
+
+```json
+{
+  "samples": 3,
+  "hull_vertices": 2,
+  "peak_depth": 0.5,
+  "peak_wavelength": 2.0,
+  "absorption_area": 0.75
+}
+```
+
+### CI check
+
+After installation, use a passing fixture for the job and save the JSON for inspection. Replace the path with your input to enforce the same check.
+
+```bash
+continuumridgelab examples/clean.json --json > report.json
+```
+
+## Input and output
+
+The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
+
+| Input field | clean | flagged |
+| --- | --- | --- |
+| `wavelengths` | array (3) | array (3) |
+| `reflectance` | array (3) | array (3) |
+| `max_depth` | `0.2` | `0.2` |
+
+The report contains `schema_version`, a boolean `ok`, measures in `summary` and supporting evidence in `details`.
+
+| Summary field | clean | flagged |
+| --- | --- | --- |
+| `samples` | `3` | `3` |
+| `hull_vertices` | `2` | `2` |
+| `peak_depth` | `0.09999999999999998` | `0.5` |
+| `peak_wavelength` | `2.0` | `2.0` |
+| `absorption_area` | `0.14999999999999997` | `0.75` |
+
+[clean.report.json](examples/clean.report.json) · [flagged.report.json](examples/flagged.report.json)
+
+## CLI reference
+
+```text
+continuumridgelab [-h] [--version] [--json] input
+```
+
+Use `--json` for structured output, `--version` for the installed version and `-h` for help.
+
+| Exit | Meaning |
+| ---: | --- |
+| 0 | The input passed the configured check. |
+| 1 | A valid input needs review. Inspect `details`. |
+| 2 | Usage or input error. Read stderr before retrying. |
+
+## Scope and limits
+
+The field guide below describes the assumptions and edge cases for this calculation.
+
+## Field guide
+
+### Measure absorption against an explicit spectral continuum
 
 Continuum removal is useful for inspecting reflectance absorption features, but the chosen wavelengths, envelope and interpolation must be reproducible. ContinuumRidgeLab builds a piecewise-linear upper convex envelope, removes it and reports the deepest sample and trapezoidal absorption area.
 
@@ -32,13 +138,11 @@ Continuum removal is useful for inspecting reflectance absorption features, but 
 | Reliability | Exact hull endpoints and overflow-resistant slope comparison |
 | Local workflow | Python CLI and a standalone interactive browser demo |
 
-## Quick start
+### Quick start
 
 ### Interactive browser
 
 [Download ZIP](https://github.com/llwwx/ContinuumRidgeLab/archive/refs/heads/main.zip) and extract it. Open the extracted `demo/index.html` in a modern browser (GitHub's preview is source code). Select **Clean fixture** or **Flagged fixture**, edit JSON and click **Analyze**. Inspect the plot and expand **Diagnostic JSON**.
-
-
 
 ### Python CLI
 
@@ -58,7 +162,7 @@ continuumridgelab examples/clean.json --json
 
 No network, API key, GPU or external library is needed when running the source or existing HTML.
 
-## Worked example
+### Worked example
 
 The [clean sample](examples/clean.json) uses three unevenly spaced wavelength samples and a peak-depth threshold of 0.2:
 
@@ -77,11 +181,9 @@ The continuum is [1, 1, 1], and depth is approximately [0, 0.1, 0]. The [flagged
 | [Clean](examples/clean.report.json) | 2 | 0.10 | 2 | 0.15 | 0 |
 | [Flagged](examples/flagged.report.json) | 2 | 0.50 | 2 | 0.75 | 1 |
 
-<img src="assets/demo.svg" alt="Actual fixture result summary" width="760">
-
 Displayed numbers are rounded from actual bundled reports on synthetic spectra.
 
-## Computation and input contract
+### Computation and input contract
 
 - `wavelengths`: at least two finite, strictly increasing numbers in one consistent unit; the total span must be finite.
 - `reflectance`: same-length array of finite positive values.
@@ -95,7 +197,7 @@ area = Σ ((D[i] + D[i+1]) / 2) × (wavelength[i+1] − wavelength[i])
 
 Depth is dimensionless; area inherits the wavelength unit. This is sampled-spectrum integration, not a continuous physical band fit. CLI `--json` returns `schema_version`, `ok`, `summary`, `details` including all hull indices and sample arrays. Exit code **0** means peak depth is within the specified threshold, **1** means it exceeds the threshold, **2** means invalid input.
 
-## Python API
+### Python API
 
 ```python
 import json
@@ -107,13 +209,13 @@ result = analyze(json.loads(path.read_text(encoding="utf-8")), path.parent)
 print(result["summary"])
 ```
 
-## Scientific interpretation and limits
+### Scientific interpretation and limits
 
 The tool measures a geometric absorption feature relative to the chosen envelope. It does not identify minerals, estimate abundance, correct sensor effects or establish a universal absorption threshold. Wavelength range, spectral gaps and continuum endpoints affect results; compare spectra on compatible wavelength support.
 
 The browser demo accepts up to 20,000 samples. Use the Python CLI for longer spectra. The stable interpolation and normalized slope comparison reduce numerical failure at large dynamic ranges, but floating-point calculations are not arbitrary precision.
 
-## Development and validation
+### Development and validation
 
 ```bash
 python -m unittest discover -s tests -v
@@ -124,3 +226,23 @@ python -m build
 Tests include irregular-grid hull/chord oracle comparison, the triangular absorption example, endpoint preservation and extreme-range slope comparison. [CI](.github/workflows/ci.yml) builds and tests installed wheels on Linux, Windows and macOS. An optional local Chromium parity check is in [tools/check_browser.py](tools/check_browser.py) (requires Playwright/Chromium).
 
 [Issues](https://github.com/llwwx/ContinuumRidgeLab/issues) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [0BSD license](LICENSE)
+
+## Development
+
+The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
+
+```bash
+python -m pip install build "ruff==0.17.8"
+ruff check .
+ruff format --check .
+python -m build
+python -m pip install dist/*.whl
+python -m unittest discover -s tests -v
+python tools/check_release.py
+```
+
+[Tests](tests/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+[Zero-Clause BSD (0BSD)](LICENSE)
