@@ -1,16 +1,18 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="ContinuumRidgeLab · Measure absorption relative to a piecewise-linear upper hull." width="100%">
+<img src="assets/banner.svg" alt="ContinuumRidgeLab · Band integral with interpolated depths at 450 and 600 nm" width="100%">
 
-**Measure absorption relative to a piecewise-linear upper hull.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
+**Integrate absorption across any named wavelength band, even when its edges fall between measured samples.**
 
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+The sensor records 400, 500 and 700 nm. How much of the trough lies between 450 and 600 nm? [Move the endpoints](demo/index.html) to see the area change without moving the original hull.
+
+[Open the desktop preview](assets/browser.png)
 
 ## One minute · Measure a band between samples
 
@@ -30,13 +32,17 @@ python continuumridgelab.py examples/band_area.json --json
 
 The global upper hull stays fixed. Interpolate depth linearly at the two limits and sum clipped trapezoids. Area has the input wavelength unit, mean depth is area divided by band width. Supply 1–64 uniquely named intervals within the sampled range. Overlaps are allowed and evaluated independently. The existing global peak threshold still determines the exit code.
 
+<img src="assets/demo.svg" alt="band_area.json · ContinuumRidgeLab terminal output and exit 0" width="100%">
+
 ## Why ContinuumRidgeLab?
 
 - An uneven wavelength grid biases integration.
 - A deep absorption crosses the limit.
 - Different endpoints change the continuum.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · peak_depth" width="100%">
+<img src="assets/concept.svg" alt="Band integral with interpolated depths at 450 and 600 nm" width="100%">
+
+Both clipped edges have depth 0.25. The trapezoids contribute **18.75 + 37.5 = 56.25 nm**, three quarters of the total. The peak at 500 nm still sets the global check.
 
 ## Quick start
 
@@ -55,8 +61,6 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 ```bash
 continuumridgelab examples/flagged.json
 ```
-
-<img src="assets/demo.svg" alt="ContinuumRidgeLab terminal output for both fixtures, exit codes 0 and 1" width="100%">
 
 ## How it works
 
@@ -246,6 +250,8 @@ Tests include irregular-grid hull/chord oracle comparison, the triangular absorp
 [Issues](https://github.com/llwwx/ContinuumRidgeLab/issues) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [0BSD license](LICENSE)
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

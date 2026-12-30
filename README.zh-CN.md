@@ -1,16 +1,18 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="ContinuumRidgeLab · 不规则波长上凸包连续统去除、吸收深度及积分" width="100%">
+<img src="assets/banner.zh-CN.svg" alt="ContinuumRidgeLab · 在 450 和 600 nm 处插值后的波段积分" width="100%">
 
-**不规则波长上凸包连续统去除、吸收深度及积分**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
+**按具名波段计算吸收面积，即使区间端点落在采样点之间也能积分。**
 
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/ContinuumRidgeLab/actions/workflows/ci.yml)
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+传感器只在 400、500、700 nm 处采样。450 至 600 nm 之间包含多少吸收面积？[调整积分端点](demo/index.html)，可在上包络线不变时查看面积变化。
+
+[查看英文桌面截图](assets/browser.png)
 
 ## 一分钟上手 · 在采样点之间截取吸收区间
 
@@ -30,13 +32,17 @@ python continuumridgelab.py examples/band_area.json --json
 
 固定全谱上包络，在区间两端对深度线性插值，再逐段累加截断后的梯形面积。面积沿用波长单位，平均深度为面积除以区间宽度。可提供 1 至 64 个名称唯一、位于采样范围内的区间。允许重叠，各自独立计算。退出码仍由全谱最大深度阈值决定。
 
+<img src="assets/demo.zh-CN.svg" alt="band_area.json 的终端结果及退出码 0" width="100%">
+
 ## 为什么用 ContinuumRidgeLab
 
 - 波长间距不均影响积分。
 - 吸收深度超限。
 - 端点不同改变连续统。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · peak_depth" width="100%">
+<img src="assets/concept.zh-CN.svg" alt="在 450 和 600 nm 处插值后的波段积分" width="100%">
+
+两端的插值深度均为 0.25。两个梯形面积合计 **18.75 + 37.5 = 56.25 nm**，占总面积的四分之三。全局判定仍依据 500 nm 处的峰值。
 
 ## 快速开始
 
@@ -55,8 +61,6 @@ continuumridgelab examples/clean.json --json
 ```bash
 continuumridgelab examples/flagged.json
 ```
-
-<img src="assets/demo.zh-CN.svg" alt="ContinuumRidgeLab 两组示例的终端输出及退出码 0 和 1" width="100%">
 
 ## 工作原理
 
@@ -246,6 +250,8 @@ python -m build
 [问题反馈](https://github.com/llwwx/ContinuumRidgeLab/issues) · [贡献指南](CONTRIBUTING.md) · [变更记录](CHANGELOG.md) · [0BSD 许可证](LICENSE)
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
