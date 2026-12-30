@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "samples": 3,
+    "hull_vertices": 2,
+    "peak_depth": 0.5,
+    "peak_wavelength": 500.0,
+    "absorption_area": 75.0
+  },
+  "details": {
+    "continuum": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ratio": [
+      1.0,
+      0.5,
+      1.0
+    ],
+    "depth": [
+      0.0,
+      0.5,
+      0.0
+    ],
+    "hull_indices": [
+      0,
+      2
+    ],
+    "bands": [
+      {
+        "id": "visible",
+        "area": 56.25,
+        "mean_depth": 0.375
+      }
+    ]
+  }
+}

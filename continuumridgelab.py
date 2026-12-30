@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Measure absorption relative to a piecewise-linear upper hull."""
 
 from __future__ import annotations
 
@@ -51,7 +51,42 @@ PROJECT = "ContinuumRidgeLab"
 TAGLINE = "Measure absorption relative to a piecewise-linear upper hull."
 
 
+def _band_areas(x, depth, bands):
+    """Integrate a globally normalized depth curve over clipped segments."""
+    from bisect import bisect_right
+
+    if not 1 <= len(bands) <= 64:
+        raise ValueError("supply 1 to 64 bands")
+    seen = set()
+    out = []
+    for band in bands:
+        name = band["id"]
+        start, end = num(band["start"]), num(band["end"])
+        if (
+            not isinstance(name, str)
+            or not name
+            or name in seen
+            or not x[0] <= start < end <= x[-1]
+        ):
+            raise ValueError("invalid band identifier or range")
+        seen.add(name)
+        area = 0.0
+        for i in range(bisect_right(x, start) - 1, len(x) - 1):
+            if x[i] >= end:
+                break
+            left, right = max(x[i], start), min(x[i + 1], end)
+            span = x[i + 1] - x[i]
+            change = depth[i + 1] - depth[i]
+            a = depth[i] + change * ((left - x[i]) / span)
+            b = depth[i] + change * ((right - x[i]) / span)
+            area += (a + b) * 0.5 * (right - left)
+        out.append({"id": name, "area": num(area), "mean_depth": num(area / (end - start))})
+    return out
+
+
 def analyze(data, base_dir):
+    if not isinstance(data["wavelengths"], list) or not isinstance(data["reflectance"], list):
+        raise ValueError("spectrum arrays required")
     x = list(map(num, data["wavelengths"]))
     y = list(map(num, data["reflectance"]))
     cap = num(data["max_depth"])
@@ -92,7 +127,7 @@ def analyze(data, base_dir):
     depth = [1 - v for v in ratio]
     peak = max(range(len(x)), key=lambda i: depth[i])
     area = sum((depth[i] + depth[i + 1]) * 0.5 * (x[i + 1] - x[i]) for i in range(len(x) - 1))
-    return report(
+    result = report(
         depth[peak] <= cap,
         {
             "samples": len(x),
@@ -103,6 +138,10 @@ def analyze(data, base_dir):
         },
         {"continuum": continuum, "ratio": ratio, "depth": depth, "hull_indices": hull},
     )
+
+    if "bands" in data:
+        result["details"]["bands"] = _band_areas(x, depth, rows(data, "bands"))
+    return result
 
 
 def main(argv=None):
@@ -121,7 +160,7 @@ def main(argv=None):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

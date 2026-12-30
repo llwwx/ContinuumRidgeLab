@@ -12,6 +12,24 @@
 
 </div>
 
+## 一分钟上手 · 在采样点之间截取吸收区间
+
+采样点位于 400、500 和 700 nm。设置 `"bands":[{"id":"visible","start":450,"end":600}]`，仅积分 450 至 600 nm。[演示](demo/index.html) 可点击 **Band area**。
+
+在仓库根目录使用 Python 3.11+，无需安装。
+
+```bash
+python continuumridgelab.py examples/band_area.json --json
+```
+
+[完整输入](examples/band_area.json) · [完整报告](examples/band_area.report.json) · 退出码 `0` · `details.bands`
+
+```json
+[{"id": "visible", "area": 56.25, "mean_depth": 0.375}]
+```
+
+固定全谱上包络，在区间两端对深度线性插值，再逐段累加截断后的梯形面积。面积沿用波长单位，平均深度为面积除以区间宽度。可提供 1 至 64 个名称唯一、位于采样范围内的区间。允许重叠，各自独立计算。退出码仍由全谱最大深度阈值决定。
+
 ## 为什么用 ContinuumRidgeLab
 
 - 波长间距不均影响积分。

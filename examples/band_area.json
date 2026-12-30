@@ -1,0 +1,20 @@
+{
+  "wavelengths": [
+    400,
+    500,
+    700
+  ],
+  "reflectance": [
+    1,
+    0.5,
+    1
+  ],
+  "max_depth": 0.5,
+  "bands": [
+    {
+      "id": "visible",
+      "start": 450,
+      "end": 600
+    }
+  ]
+}

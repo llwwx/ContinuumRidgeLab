@@ -12,6 +12,24 @@
 
 </div>
 
+## One minute · Measure a band between samples
+
+Samples lie at 400, 500 and 700 nm. Request `"bands":[{"id":"visible","start":450,"end":600}]` to integrate only 450–600 nm. The [demo](demo/index.html) includes **Band area**.
+
+Run from the checkout with Python 3.11+. No install needed.
+
+```bash
+python continuumridgelab.py examples/band_area.json --json
+```
+
+[Input](examples/band_area.json) · [Full report](examples/band_area.report.json) · Exit `0` · `details.bands`
+
+```json
+[{"id": "visible", "area": 56.25, "mean_depth": 0.375}]
+```
+
+The global upper hull stays fixed. Interpolate depth linearly at the two limits and sum clipped trapezoids. Area has the input wavelength unit, mean depth is area divided by band width. Supply 1–64 uniquely named intervals within the sampled range. Overlaps are allowed and evaluated independently. The existing global peak threshold still determines the exit code.
+
 ## Why ContinuumRidgeLab?
 
 - An uneven wavelength grid biases integration.
